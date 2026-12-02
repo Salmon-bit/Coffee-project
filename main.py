@@ -1,6 +1,6 @@
+import os
 import sys
 import sqlite3
-from PyQt6 import uic
 from PyQt6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -10,12 +10,25 @@ from PyQt6.QtWidgets import (
     QAbstractItemView,
     QMessageBox,
 )
+from main_ui import Ui_MainWindow
+from add_edit_coffee_ui import Ui_AddEditCoffeeForm
 
 
-class AddEditCoffeeForm(QDialog):
+def get_db_path():
+    if getattr(sys, 'frozen', False):
+        base_dir = os.path.dirname(sys.executable)
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_dir, 'data', 'coffee.sqlite')
+
+
+DB_PATH = get_db_path()
+
+
+class AddEditCoffeeForm(QDialog, Ui_AddEditCoffeeForm):
     def __init__(self, coffee_id=None):
         super().__init__()
-        uic.loadUi('addEditCoffeeForm.ui', self)
+        self.setupUi(self)
         self.coffee_id = coffee_id
         self.saveButton.clicked.connect(self.save_data)
 
@@ -26,7 +39,7 @@ class AddEditCoffeeForm(QDialog):
             self.setWindowTitle('Добавление записи о кофе')
 
     def load_coffee_data(self):
-        conn = sqlite3.connect('coffee.sqlite')
+        conn = sqlite3.connect(DB_PATH)
         cur = conn.cursor()
         row = cur.execute(
             "SELECT sort_name, roast_degree, ground_or_beans, taste_description, price, package_volume "
@@ -55,7 +68,7 @@ class AddEditCoffeeForm(QDialog):
         price = self.priceSpin.value()
         package_volume = self.volumeSpin.value()
 
-        conn = sqlite3.connect('coffee.sqlite')
+        conn = sqlite3.connect(DB_PATH)
         cur = conn.cursor()
 
         if self.coffee_id is None:
@@ -82,10 +95,10 @@ class AddEditCoffeeForm(QDialog):
         self.accept()
 
 
-class CoffeeApp(QMainWindow):
+class CoffeeApp(QMainWindow, Ui_MainWindow):
     def __init__(self):
         super().__init__()
-        uic.loadUi('main.ui', self)
+        self.setupUi(self)
         self.setup_table()
         self.addButton.clicked.connect(self.add_coffee)
         self.editButton.clicked.connect(self.edit_coffee)
@@ -96,7 +109,7 @@ class CoffeeApp(QMainWindow):
         self.tableWidget.verticalHeader().setVisible(False)
 
     def load_data(self):
-        conn = sqlite3.connect('coffee.sqlite')
+        conn = sqlite3.connect(DB_PATH)
         cur = conn.cursor()
         result = cur.execute("SELECT * FROM coffee").fetchall()
         conn.close()
